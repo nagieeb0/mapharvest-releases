@@ -58,8 +58,8 @@ jobs:
         run: |
           tag="${{ github.event.inputs.tag }}"; [ -z "$tag" ] && tag="${{ github.event.release.tag_name }}"
           if [ -n "$tag" ]; then base="https://github.com/${{ github.repository }}/releases/download/$tag"; else base="https://github.com/${{ github.repository }}/releases/latest/download"; fi
-          curl -fsSL "$base/MapHarvest-Mac.zip" -o mh.zip && ditto -x -k mh.zip . && xattr -cr MapHarvest.app
-          MAPHARVEST_SMOKE="dentist in Riyadh" ./MapHarvest.app/Contents/MacOS/mapharvest > app.log 2>&1 &
+          curl -fsSL "$base/MapHarvest-Mac.zip" -o mh.zip && ditto -x -k mh.zip . && APP=$(ls -d *Harvest.app | head -1) && xattr -cr "$APP"
+          MAPHARVEST_SMOKE="dentist in Riyadh" "./$APP/Contents/MacOS/mapharvest" > app.log 2>&1 &
           echo $! > app.pid
           sleep 40
           kill -0 "$(cat app.pid)" || { echo "app exited"; cat app.log; exit 1; }

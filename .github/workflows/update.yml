@@ -112,9 +112,10 @@ jobs:
         if: always()
         run: |
           pkill -x mapharvest || true; sleep 2
-          echo "installed now: $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$HOME/Applications/MapHarvest.app/Contents/Info.plist")"
+          APP=$(ls -d "$HOME/Applications/"*Harvest.app | head -1)  # 0.2 renamed the bundle; the updater may keep the old path
+          echo "installed now ($APP): $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
           s="$HOME/Library/Application Support/app.mapharvest.desktop/smoke.json"; rm -f "$s"
-          MAPHARVEST_SMOKE="dentist in Riyadh" "$HOME/Applications/MapHarvest.app/Contents/MacOS/mapharvest" > app.log 2>&1 &
+          MAPHARVEST_SMOKE="dentist in Riyadh" "$APP/Contents/MacOS/mapharvest" > app.log 2>&1 &
           for i in $(seq 1 30); do [ -f "$s" ] && break; sleep 2; done
           cat "$s"; cp "$s" smoke-macos.json; pkill -x mapharvest || true
       - uses: actions/upload-artifact@v4
