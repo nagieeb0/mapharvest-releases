@@ -53,7 +53,8 @@ jobs:
           $env:MAPHARVEST_SMOKE = "dentist in Riyadh"; $p = Start-Process $env:EXE -PassThru
           for ($i = 0; $i -lt 30 -and -not (Test-Path $smoke); $i++) { Start-Sleep 2 }
           Get-Content $smoke; Copy-Item $smoke smoke-windows.json; Stop-Process $p -Force
-      - uses: actions/upload-artifact@v4
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
@@ -73,11 +74,11 @@ jobs:
       - name: Install the old release
         run: |
           mkdir -p "$HOME/Applications" && cd "$HOME/Applications"
-          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$FROM/MapHarvest-Mac.zip" -o mh.zip && ditto -x -k mh.zip . && xattr -cr MapHarvest.app
-          echo "installed: $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' MapHarvest.app/Contents/Info.plist)"
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$FROM/MapHarvest-Mac.zip" -o mh.zip && ditto -x -k mh.zip . && APP=$(ls -d *Harvest.app | head -1) && xattr -cr "$APP" && echo "APP=$HOME/Applications/$APP" >> "$GITHUB_ENV"
+          echo "installed: $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
       - name: Open, wait for the update bar, press restart
         run: |
-          "$HOME/Applications/MapHarvest.app/Contents/MacOS/mapharvest" > "$GITHUB_WORKSPACE/app-old.log" 2>&1 &
+          "$APP/Contents/MacOS/mapharvest" > "$GITHUB_WORKSPACE/app-old.log" 2>&1 &
           ok=""
           for i in $(seq 1 40); do
             sleep 3
@@ -118,7 +119,8 @@ jobs:
           MAPHARVEST_SMOKE="dentist in Riyadh" "$APP/Contents/MacOS/mapharvest" > app.log 2>&1 &
           for i in $(seq 1 30); do [ -f "$s" ] && break; sleep 2; done
           cat "$s"; cp "$s" smoke-macos.json; pkill -x mapharvest || true
-      - uses: actions/upload-artifact@v4
+      - if: always()
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: macos
