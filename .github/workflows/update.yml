@@ -37,7 +37,11 @@ jobs:
           Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
           $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, "أعد التشغيل")
           $btn = $null
-          for ($i = 0; $i -lt 60 -and -not $btn; $i++) { Start-Sleep 2; $btn = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond) }
+          # 0.2 opens a first-run card (a modal: UI Automation hides the page behind it); skip it like a new user would
+          $skipCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, "تخطّى")
+          for ($i = 0; $i -lt 60 -and -not $btn; $i++) {
+            $skip = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $skipCond)
+            if ($skip) { try { $skip.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {} }; Start-Sleep 2; $btn = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond) }
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("win-bar.png")
           if (-not $btn) { throw "update bar never appeared" }
